@@ -1,0 +1,16 @@
+#!/bin/sh
+# Compiler wrapper for the ledger build of cc1.  Every cc1 module is built with
+# basic-block, comparison and function entry/exit callbacks.  The ledger runtime,
+# the RTL printer, the allocator and the host generator programs stay plain:
+# the runtimes (ledger_rt.c for cc1, gas_rt.c for the assembler) must not observe
+# themselves, and the generators are not cc1.
+plain=0
+for a in "$@"; do
+  case "$a" in
+    ledger_rt.c|gas_rt.c|./gas_rt.c|print-rtl.c|obstack.c|rtl.c|./rtl.c|gen*.c|./gen*.c) plain=1 ;;
+  esac
+done
+if [ "$plain" = 1 ]; then
+  exec gcc "$@"
+fi
+exec gcc -fsanitize-coverage=trace-pc,trace-cmp -finstrument-functions "$@"

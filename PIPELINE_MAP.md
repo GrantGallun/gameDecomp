@@ -1,5 +1,22 @@
 # What the decompiler pipeline actually does
 
+The GCC ledger (`eval/results/gcc-binary-model-20261102/curriculum/gcc_ledger/`,
+2026-11-04) is a private GCC 2.7.2 cc1 and a private KMC assembler (built from
+`decompals/mips-binutils-2.6` v0.3), both compiled with coverage and comparison
+callbacks plus a runtime (`ledger_rt.c`, `gas_rt.c`). They record every block,
+comparison and call; cc1's insn chain changes, tokens, tree nodes, expansions,
+uid births and assembly byte ranges; and the assembler's frag bytes, fixups,
+symbols, input lines and the text its VR4300 fix rewrites. `build.py` and
+`gas_build.py` build them; `gate.py` and `gas_gate.py` prove their output
+identical to stock; `replay.py` and `gas_ledger.check` prove the recorded
+changes rebuild every RTL dump and every object content section; and
+`chains.py`/`harvest.py` link each machine word to the assembler's handling,
+the insn that printed it, its birth and its source token. `decisions.py` and
+`gas_ledger.py decisions` list the comparisons behind each change. Tests:
+`test_ledger.py`. Receipts: `gate-receipt.json`, `gas-gate-*-receipt.json`,
+`harvest-summary.json`, `determinism-receipt.json`. Nothing trains on these
+rows yet, and the preprocessor and linker are not observed.
+
 ## October 3: model-authored tool laboratory (opt-in; no campaign wiring)
 
 `python -m eval.tool_learning_pilot --out <WSL directory>` constructs synthetic
