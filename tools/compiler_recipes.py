@@ -51,6 +51,7 @@ def available(recipe: str) -> bool:
 def compile_unit(recipe: str, text: str, workdir: Path, tag: str,
                  extra: tuple[str, ...] = ()) -> tuple[Path | None, str]:
     """(object or None, compiler messages). The unit is written to `workdir`; nothing else is touched."""
+    from tools.compiler_observation import require_observed_compile
     r = RECIPES[recipe]
     workdir.mkdir(parents=True, exist_ok=True)
     stem = f"{os.getpid()}_{threading.get_ident()}_{tag}"
@@ -66,8 +67,11 @@ def compile_unit(recipe: str, text: str, workdir: Path, tag: str,
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=env, cwd=workdir)
     except subprocess.TimeoutExpired:
+        require_observed_compile(None, None, "compile timed out")
         return None, "compile timed out"
     finally:
         src.unlink(missing_ok=True)
     msgs = (p.stderr or "").replace(str(src), "candidate.c")
-    return (obj if p.returncode == 0 and obj.exists() else None), msgs
+    observed = obj if p.returncode == 0 and obj.exists() else None
+    require_observed_compile(p.returncode, observed, msgs)
+    return observed, msgs
